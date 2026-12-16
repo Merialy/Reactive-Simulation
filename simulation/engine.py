@@ -192,8 +192,14 @@ class EventSimulation:
             return True
 
         while n_ref < n_ref_target or state in (ST_ISR, ST_SEC, ST_BLOCKED, ST_SWITCH) or q0 or qh or qs:
-            # ---- Найближча подія (порядок при рівності: Пуассон, періодичні, ISR, вторинна) ----
+            # ---- Найближча подія (порядок при рівності: завершення ISR, вторинної, фонової; Пуассон; періодичні) ----
             t_next = INF; ev = 0; ev_k = -1
+            if next_prim_done < t_next:
+                t_next = next_prim_done; ev = 3
+            if next_sec_done < t_next:
+                t_next = next_sec_done; ev = 4
+            if next_bg_done < t_next:
+                t_next = next_bg_done; ev = 7
             if n_ref < n_ref_target and p_idx < n_pois and next_p < t_next:
                 t_next = next_p; ev = 1
             if n_per == 1:
@@ -209,12 +215,6 @@ class EventSimulation:
                         t_next = storm_next[j]; ev = 5; ev_k = j
             if bg is not None and n_ref < n_ref_target and next_bg_arr < t_next:
                 t_next = next_bg_arr; ev = 6
-            if next_prim_done < t_next:
-                t_next = next_prim_done; ev = 3
-            if next_sec_done < t_next:
-                t_next = next_sec_done; ev = 4
-            if next_bg_done < t_next:
-                t_next = next_bg_done; ev = 7
             if ev == 0:
                 break                 # немає подій (наприклад, лише періодичні типи і N досягнуто)
             t = t_next

@@ -44,7 +44,7 @@ class PriorityQueueSimulation:
     
     def run_simulation_priority2_full(self, lambda1: float, s1: float, s2: float,
                                      N: int, D1: float, lambda2: float,
-                                     s2b: float, D2: float) -> Dict:
+                                     s2b: float, D2: float, warmup: float = 0.05) -> Dict:
         """
         Запустити одне моделювання із заданими параметрами.
 
@@ -106,15 +106,16 @@ class PriorityQueueSimulation:
 
         while arrivals1 < N or state != 0 or primary_q or q1 or q2:
             # ---- Найближча подія ----
+            # Одночасні події: спочатку завершення обробки, потім надходження МРЧ, потім ЖРЧ
             t_next = INF; ev = 0
-            if arrivals1 < N and next_arr1 < t_next:
-                t_next = next_arr1; ev = 1
-            if next_arr2 < t_next:
-                t_next = next_arr2; ev = 2
             if next_prim_done < t_next:
                 t_next = next_prim_done; ev = 3
             if next_sec_done < t_next:
                 t_next = next_sec_done; ev = 4
+            if arrivals1 < N and next_arr1 < t_next:
+                t_next = next_arr1; ev = 1
+            if next_arr2 < t_next:
+                t_next = next_arr2; ev = 2
             t = t_next
 
             if ev == 1 or ev == 2:
@@ -210,9 +211,9 @@ class PriorityQueueSimulation:
             log_t(t); log_pq(len(primary_q)); log_q1(len(q1)); log_q2(len(q2))
             log_state(state); log_sec(cur_sec_type)
 
-        # ---- Стаціонарний інтервал: відкидаємо перші 5 % і останні 5 % подій МРЧ ----
-        i_start = int(np.ceil(N * 0.05))
-        i_end = int(np.floor(N * 0.95))
+        # ---- Стаціонарний інтервал: відкидаємо перші й останні warmup·N подій МРЧ (типово 5 %) ----
+        i_start = int(np.ceil(N * warmup))
+        i_end = int(np.floor(N * (1.0 - warmup)))
         if i_end <= i_start:
             return {i: 0.0 for i in range(1, 19)}
         t_start = arr1[i_start]
